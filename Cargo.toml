@@ -1,0 +1,12 @@
+[package]
+name = "mini_search_engine"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+actix-web = "4"
+actix-rt = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+jieba-rs = "0.7"
+lazy_static = "1"
