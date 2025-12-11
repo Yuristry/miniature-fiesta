@@ -4,9 +4,20 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
+# 高性能的 Rust Web 框架，用于构建 Web 应用和 API
 actix-web = "4"
+
+# Actix Web 的运行时支持，提供异步运行环境
 actix-rt = "2"
+
+# 强大的序列化/反序列化库，支持将数据结构转换为不同格式
 serde = { version = "1", features = ["derive"] }
+
+# Serde 的 JSON 实现，用于 JSON 格式的序列化和反序列化
 serde_json = "1"
+
+# 中文分词库，用于将中文文本分割成词语
 jieba-rs = "0.7"
+
+# 用于创建全局静态变量，支持延迟初始化
 lazy_static = "1"
