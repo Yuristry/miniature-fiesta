@@ -21,3 +21,7 @@ jieba-rs = "0.7"
 
 # 用于创建全局静态变量，支持延迟初始化
 lazy_static = "1"
+
+# 接口文档
+utoipa = "5"
+utoipa-swagger-ui = { version = "9", features = ["actix-web"] }

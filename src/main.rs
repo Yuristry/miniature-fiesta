@@ -1,30 +1,32 @@
-use actix_web::{web, App, HttpResponse, HttpServer, Responder};
+use actix_web::{get, post, web, App, HttpResponse, HttpServer, Responder};
 use jieba_rs::Jieba;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
+use utoipa::{OpenApi, ToSchema};
+use utoipa_swagger_ui::SwaggerUi;
 
 // 文档结构体
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
 struct Document {
     id: usize,
     content: String,
 }
 
 // 添加文档请求结构体
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 struct AddDocumentRequest {
     content: String,
 }
 
 // 搜索请求结构体
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 struct SearchRequest {
     query: String,
 }
 
 // 搜索结果结构体
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 struct SearchResult {
     id: usize,
     content: String,
@@ -129,17 +131,32 @@ lazy_static::lazy_static! {
     static ref SEARCH_ENGINE: SearchEngine = SearchEngine::new();
 }
 
-// 添加文档的处理函数
-async fn add_document(req: web::Json<AddDocumentRequest>) -> impl Responder {
+#[post("/api/documents")]
+async fn add_document_handler(req: web::Json<AddDocumentRequest>) -> impl Responder {
     let id = SEARCH_ENGINE.add_document(req.content.clone());
     HttpResponse::Ok().json(serde_json::json!({"id": id}))
 }
 
-// 搜索文档的处理函数
+#[get("/api/documents/{id}")]
+async fn get_document(id: web::Path<usize>) -> impl Responder {
+    let documents = SEARCH_ENGINE.documents.lock().unwrap();
+    if let Some(doc) = documents.iter().find(|d| d.id == *id) {
+        HttpResponse::Ok().json(doc)
+    } else {
+        HttpResponse::NotFound().body("Document not found")
+    }
+}
+
+#[get("/api/search")]
 async fn search(req: web::Query<SearchRequest>) -> impl Responder {
     let results = SEARCH_ENGINE.search(req.query.clone());
     HttpResponse::Ok().json(results)
 }
+
+#[derive(OpenApi)]
+#[openapi(info(title = "Mini Search Engine API", version = "1.0"))]
+struct ApiDoc;
+
 
 #[actix_web::main]
 async fn main() -> std::io::Result<()> {
@@ -148,13 +165,18 @@ async fn main() -> std::io::Result<()> {
     println!("API endpoints:");
     println!("  POST /api/documents - Add a new document");
     println!("  GET /api/search?query=关键词 - Search documents");
-
+    
     HttpServer::new(|| {
         App::new()
-            .route("/api/documents", web::post().to(add_document))
-            .route("/api/search", web::get().to(search))
+            .service(add_document_handler)
+            .service(get_document)
+            .service(search)
+            .service(
+                SwaggerUi::new("/swagger-ui/{_:.*}")
+                    .url("/api-doc/openapi.json", ApiDoc::openapi()),
+            )
     })
-    .bind("127.0.0.1:8080")?
+    .bind(("127.0.0.1", 8080))?
     .run()
     .await
 }
